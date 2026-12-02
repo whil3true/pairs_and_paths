@@ -34,6 +34,16 @@ jobs:
           name: production-dist
           path: dist
           if-no-files-found: error
+      - name: Prepare standalone distribution build
+        run: node scripts/package-standalone.mjs
+      - name: Validate standalone package tree
+        run: python3 scripts/check-yandex-build.py dist-standalone
+      - name: Publish standalone distribution ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: cozy-gallery-standalone
+          path: dist-standalone
+          if-no-files-found: error
 
   yandex-release:
     name: Yandex upload-ready ZIP

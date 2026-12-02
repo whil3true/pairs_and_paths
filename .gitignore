@@ -147,3 +147,5 @@ vite.config.ts.timestamp-*
 
 # Python release-validator cache
 __pycache__/
+
+dist-standalone/

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { createPlatform, isStandaloneHost, YANDEX_SDK_PATH } from "../.test-dist/platform/createPlatform.js";
+import { createBrowserPlatformOptions, createPlatform, isStandaloneHost, YANDEX_SDK_PATH } from "../.test-dist/platform/createPlatform.js";
 import { YandexPlatform } from "../.test-dist/platform/YandexPlatform.js";
 import { hasInteractiveScene } from "../.test-dist/platform/GameReady.js";
 import { shouldFinishStartupIntro, STARTUP_INTRO_DURATION_MS } from "../.test-dist/game/IntroPolicy.js";
@@ -127,4 +127,22 @@ test("SDK starts before audio and Phaser, advertising is only level-boundary tri
   assert.match(main, /platform\.onPause\(/);
   assert.match(main, /new InterstitialController\(platform\)/);
   assert.doesNotMatch(main, /showFullscreenAdv\(/, "app bootstrap never directly requests advertisements");
+});
+
+test("marked standalone package bypasses SDK on an arbitrary distribution host", async () => {
+  const win = { location: { hostname: "distribution.example" } };
+  const doc = { querySelector: selector => {
+    assert.equal(selector, 'meta[name="whiletrue-platform"][content="standalone"]');
+    return {};
+  } };
+  const options = createBrowserPlatformOptions(win, doc);
+  let requested = 0;
+  const loadSdk = async () => { requested++; throw Error("offline"); };
+  const web = await createPlatform({ ...options, loadSdk });
+  assert.equal(web.id, "web");
+  assert.equal(requested, 0);
+  const strict = createBrowserPlatformOptions(win, { querySelector: () => null });
+  assert.equal(strict.isStandalone, false);
+  await assert.rejects(createPlatform({ ...strict, loadSdk }), /offline/);
+  assert.equal(requested, 1);
 });
